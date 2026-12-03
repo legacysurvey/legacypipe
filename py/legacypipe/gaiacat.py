@@ -69,6 +69,7 @@ def gaia_to_observed(telescope, gaia, bands,
         ('cfht', 'M4376'): ('BP', [-0.46545299, -0.37676112,  0.8657153,  -0.19667747]),
         # HSC-Niji -- copied from decam!
         ('hsc', 'M465'): ('G', [-0.159291847, 0.404280833, 0.216697525, 1.33091203, -1.3403765, -3.65518804, 8.69839989, -8.05791299, 4.14722148, -1.28622435, 0.240118347, -0.0249686426, 0.001115772]),
+        ('hsc', 'M413'): ('G', [-0.121135807, 0.214202972, -0.432275297, 6.33517298, -6.16359698, -10.5837512, 30.6209588, -32.3682815, 18.961989, -6.68321801, 1.41269689, -0.165375832, 0.00825599733]),
     }
 
     base_mag = dict(G=G, BP=BP, RP=RP)
@@ -77,6 +78,7 @@ def gaia_to_observed(telescope, gaia, bands,
         key = (telescope, b)
         if not key in coeffs:
             mags.append(None)
+            print('Warning: no Gaia-to-observed color terms for', key)
             continue
 
         # clip to reasonable range for the polynomial fit

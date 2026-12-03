@@ -1684,6 +1684,28 @@ def run_zeropoints(imobj, splinesky=False, sdss_photom=False, gaia_photom=False,
         zpscale = NanoMaggies.zeropointToScale(zptmed)
         ccds['sig1'] /= zpscale
 
+        if ps is not None:
+            plt.clf()
+            plt.plot(refs.legacy_survey_mag, phot.instpsfmag, 'ro')
+            plt.plot(refs.legacy_survey_mag[kept], phot.instpsfmag[kept], 'bo')
+            plt.xlabel('Predicted mag from ref cat (mag)')
+            plt.ylabel('Instrumental PSF mag (mag)')
+            ax = plt.axis()
+            xx = ax[:2]
+            plt.plot(xx, xx - zptmed, '-')
+            #plt.axis(ax)
+            ps.savefig()
+
+            refs.about()
+
+            plt.clf()
+            plt.plot(refs.ps1_g - refs.ps1_r, refs.legacy_survey_mag - phot.instpsfmag, 'ro')
+            plt.plot((refs.ps1_g - refs.ps1_r)[kept], (refs.legacy_survey_mag - phot.instpsfmag)[kept], 'bo')
+            plt.xlabel('PS1 g - r (mag)')
+            plt.ylabel('Predicted mag (including color term) - Instrumental (mag)')
+            plt.xlim(-1, +2)
+            ps.savefig()
+
     else:
         dzpt = 0.
         zptmed = 0.
