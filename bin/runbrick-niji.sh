@@ -62,7 +62,7 @@ python -O legacypipe/runbrick.py \
        --checkpoint-period 300 \
        --pickle "${outdir}/pickles/${bri}/runbrick-%(brick)s-%%(stage)s.pickle" \
        --outdir $outdir \
-       --threads 56 \
+       --threads 14 \
        >> $log 2>&1
 
 #       --stage image_coadds --minimal-coadds \
