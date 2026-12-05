@@ -1,6 +1,6 @@
 #! /bin/bash
 
-outdir=/data/dstn/niji-cosmos-1
+outdir=/data/dstn/niji-cosmos-2
 
 export LEGACY_SURVEY_DIR=/data/dstn/niji-dir
 
@@ -62,7 +62,7 @@ python -O legacypipe/runbrick.py \
        --checkpoint-period 300 \
        --pickle "${outdir}/pickles/${bri}/runbrick-%(brick)s-%%(stage)s.pickle" \
        --outdir $outdir \
-       --threads 14 \
+       --threads 8 \
        >> $log 2>&1
 
 #       --stage image_coadds --minimal-coadds \
