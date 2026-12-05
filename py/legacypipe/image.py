@@ -2360,44 +2360,6 @@ def psfex_single_to_merged(infn, expnum, ccdname):
         T.set(k, T.get(k).astype(np.float64))
     return T
 
-# mixin
-class NormalizedPsf(object):
-    def getFourierTransform(self, px, py, radius):
-        fft, (cx,cy), shape, (v,w) = super().getFourierTransform(px, py, radius)
-        n = np.abs(fft[0][0])
-        if n != 0:
-            fft /= n
-        return fft, (cx,cy), shape, (v,w)
-
-    def getImage(self, px, py):
-        img = super().getImage(px, py)
-        n = np.sum(img)
-        if n != 0:
-            img /= n
-        return img
-
-    def _sampleImage(self, img, dx, dy, **kwargs):
-        xl,yl,img = super()._sampleImage(img, dx, dy, **kwargs)
-        n = img.sum()
-        if n != 0:
-            img /= n
-        return xl,yl,img
-
-class NormalizedPixelizedPsf(NormalizedPsf, PixelizedPSF):
-    def __str__(self):
-        return 'NormalizedPixelizedPSF'
-
-class NormalizedPixelizedPsfEx(NormalizedPsf, PixelizedPsfEx):
-    def __str__(self):
-        return 'NormalizedPixelizedPsfEx'
-
-    def constantPsfAt(self, x, y):
-        pix = self.psfex.at(x, y)
-        n = pix.sum()
-        if n != 0:
-            pix /= n
-        return NormalizedPixelizedPsf(pix, sampling=self.sampling)
-
 def fix_weight_quantization(wt, weightfn, ext, slc):
     '''
     wt: weight-map array

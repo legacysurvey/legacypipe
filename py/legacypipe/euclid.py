@@ -6,9 +6,10 @@ import functools
 
 from tractor import PixelizedPsfEx, PixelizedPSF
 from tractor.psf import NormalizedPsf, NormalizedPixelizedPsf
+from tractor.psfex import NormalizedPixelizedPsfEx
 from tractor.ducks import Sky
 
-from legacypipe.image import LegacySurveyImage, NormalizedPixelizedPsfEx
+from legacypipe.image import LegacySurveyImage
 
 import logging
 logger = logging.getLogger('legacypipe.euclid')

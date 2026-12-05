@@ -195,7 +195,7 @@ class HscImage(LegacySurveyImage):
         from tractor import PsfExModel
         from astrometry.util.fits import fits_table
         from tractor import PixelizedPsfEx
-        from legacypipe.image import NormalizedPixelizedPsfEx
+        from tractor.psfex import NormalizedPixelizedPsfEx
 
         fn = self.imgfn
         # PsfEx model information is spread across two BINTABLE hdus,
