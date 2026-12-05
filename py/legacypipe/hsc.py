@@ -4,6 +4,21 @@ from legacypipe.image import LegacySurveyImage
 from legacypipe.bits import DQ_BITS
 from legacypipe.survey import create_temp
 
+from tractor.psfex import PixelizedPsfEx, NormalizedPixelizedPsfEx
+from tractor.psf import PixelizedPSF
+
+class HackPsfEx(PixelizedPsfEx):
+    def constantPsfAt(self, x, y):
+        print('HackPsfEx: returning constant & sub-sampled PSF')
+        # Returns a not-oversampled PSF model!
+        img = self.getPixelCenteredImage(x, y)
+        return PixelizedPSF(img)
+class HackNormPsfEx(NormalizedPixelizedPsfEx):
+    def constantPsfAt(self, x, y):
+        print('HackNormPsfEx: returning constant & sub-sampled PSF')
+        # Returns a not-oversampled PSF model!
+        img = self.getPixelCenteredImage(x, y)
+        return PixelizedPSF(img / np.sum(img))
 
 '''
 This class handles Hyper-SuprimeCam CALEXP calibrated image files
@@ -270,9 +285,11 @@ class HscImage(LegacySurveyImage):
         #print('Measured PsfEx FWHM %.2f' % fwhm)
 
         if normalizePsf:
-            psf = NormalizedPixelizedPsfEx(None, psfex=psfex)
+            #psf = NormalizedPixelizedPsfEx(None, psfex=psfex)
+            psf = HackNormPsfEx(None, psfex=psfex)
         else:
-            psf = PixelizedPsfEx(None, psfex=psfex)
+            #psf = PixelizedPsfEx(None, psfex=psfex)
+            psf = HackPsfEx(None, psfex=psfex)
 
         psf.version = ''
         psf.plver = ''
