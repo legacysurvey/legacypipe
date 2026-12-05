@@ -89,6 +89,7 @@ class ps1cat(HealpixedCatalog):
                    # HSC-Niji
                    M465=0,
                    M413=0,
+                   M439=0,
     )
     def __init__(self,expnum=None,ccdname=None,ccdwcs=None):
         """Read PS1 or gaia sources for an exposure number + CCD name or CCD WCS
@@ -359,11 +360,15 @@ def ps1_to_hsc(psmags, band):
         z = (gi, [ 0., 0., 0., 0.]),
         Y = (gi, [ 0., 0., 0., 0.]),
         # HSC-Niji -- copied from IBIS!
+        M439 = (gr, [ 0.0698, -0.1430, 3.0168, -4.3361, 1.9309]),
         M465 = (gr, [ 0.0923, -0.5188, 1.9504, -2.7307, 1.2414]),
+        M490 = (gr, [ 0.1226, -0.7488, 1.2442, -1.1108, 0.4564]),
         #M413 = (gr, [ 0.2226, -0.7799, 4.5390, -4.1288, 1.3112]),
         #M413 = (gr, [0, -0.04869088, 2.10647768, -0.98407504]),
+        # dustin's Untitled551.ipynb
         M413 = (gr, [0., 0.39638023,  1.20964987, -0.51595022]),
-        )[band]
+
+    )[band]
     colorterm = coeffs[0] + coeffs[1]*color + coeffs[2]*color**2 + coeffs[3]*color**3
     return colorterm
 

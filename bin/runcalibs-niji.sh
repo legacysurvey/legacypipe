@@ -2,7 +2,8 @@
 
 export LEGACY_SURVEY_DIR=/data/dstn/niji-dir
 
-outdir=$SCRATCH/niji-zpt
+#outdir=$SCRATCH/niji-zpt
+outdir=$LEGACY_SURVEY_DIR/zpt
 
 export GAIA_CAT_DIR=/data/dstn/gaia-dr3
 export GAIA_CAT_PREFIX=healpix
