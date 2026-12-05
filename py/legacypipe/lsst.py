@@ -432,7 +432,7 @@ class PiecewiseConstantPixelizedPsf(PixelizedPSF, HybridPSF):
     def constantPsfAt(self, x, y):
         #return PixelizedPSF(self.getImage(x, y))
         #psf = tractor.NCircularGaussianPSF([2.5], [1.])
-        pix = self.getImage(x, y)
+        pix = self.getPixelCenteredImage(x, y)
         pixpsf = PixelizedPSF(pix)
         cell_y, cell_x = self._getCell(x, y)
         fwhm = self.fwhm_grid[cell_y, cell_x]
@@ -452,7 +452,7 @@ class PiecewiseConstantPixelizedPsf(PixelizedPSF, HybridPSF):
         cell_y = max(0, min(cell_y, self.gh-1))
         return cell_y,cell_x
 
-    def getImage(self, px, py):
+    def getPixelCenteredImage(self, px, py):
         cell_y, cell_x = self._getCell(px, py)
         psf = self.img_grid[cell_y, cell_x, :, :]
         if np.all(np.isfinite(psf)):

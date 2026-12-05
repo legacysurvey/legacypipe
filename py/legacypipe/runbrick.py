@@ -3530,7 +3530,7 @@ def stage_wise_forced(
                 assert(len(psflist) > 0)
                 psfimg = 0.
                 for p in psflist:
-                    psfimg = psfimg + p.getImage(0., 0.)
+                    psfimg = psfimg + p.getPixelCenteredImage(0., 0.)
                 psfimg /= len(psflist)
                 with survey.write_output('copsf', brick=brickname, band='W%i' % band) as out:
                     out.fits.write(psfimg, header=version_header)
