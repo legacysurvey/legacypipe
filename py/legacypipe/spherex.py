@@ -33,7 +33,7 @@ class SphereXPsf(BaseParams, ducks.ImageCalibration):
         self.y0 = 0
 
     def copy(self):
-        c = self.__class__()
+        c = self.__class__(None)
         c.epsf_pix = self.epsf_pix.copy()
         c.xc = self.xc
         c.yc = self.yc
