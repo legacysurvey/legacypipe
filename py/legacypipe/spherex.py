@@ -72,7 +72,8 @@ class SphereXPsf(BaseParams, ducks.ImageCalibration):
 
         # Find the nearest XCENTER,YCENTER cell
         # NOT THINKING TOO MUCH ABOUT 1/0-indexed pixels here
-        epsf_row = np.argmin(np.hypot(ix - self.xc, iy - self.yc))
+        epsf_row = np.argmin(np.hypot(ix + self.x0 - self.xc,
+                                      iy + self.y0 - self.yc))
         psfpix = self.epsf_pix[epsf_row]
         #print('PSF pix:', psfpix.shape)
         ph,pw = psfpix.shape
