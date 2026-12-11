@@ -4,8 +4,10 @@ from tractor.psf import PixelizedPSF, lanczos_shift_image
 from tractor import Patch, ModelMask
 from tractor import ducks, BaseParams
 
+class OversampledPSF(object):
+    pass
 #class SphereXPsf(PixelizedPSF):
-class SphereXPsf(BaseParams, ducks.ImageCalibration):
+class SphereXPsf(BaseParams, ducks.ImageCalibration, OversampledPSF):
     def __init__(self, filename):
         if filename is not None:
             '''
@@ -167,12 +169,128 @@ class SphereXPsf(BaseParams, ducks.ImageCalibration):
         patch_dy = Patch(patch.x0, patch.y0, dy)
         return patch, patch_dx, patch_dy
 
-if __name__ == '__main__':
+from legacypipe.image import LegacySurveyImage
+
+class SphereXImage(LegacySurveyImage):
+    def __init__(self, survey, ccd, image_fn=None, image_hdu=0,
+                 camera_setup=False):
+        image_hdu = 1
+        super().__init__(survey, ccd, image_fn=image_fn, image_hdu=image_hdu,
+                         camera_setup=camera_setup)
+
+    def read_invvar(self, **kwargs):
+        img = super().read_invvar(**kwargs)
+        # spherex images have a variance extension
+        with np.errstate(divide='ignore'):
+            iv = 1./img
+        iv[img == 0] = 0.
+        return iv
+
+    def read_image(self, slc=None, header=None, **kwargs):
+        img = super().read_image(slc=slc, header=header, **kwargs)
+        if header:
+            img,hdr = img
+        # Subtract ZODI
+        zodi = self._read_fits(self.imgfn, 'ZODI', slc=slc)
+        img -= zodi
+        if header:
+            return img,hdr
+    # Heh, it's complicated
+    def get_band(self, primhdr):
+        hdr = self.read_image_header(ext=self.hdu)
+        band = hdr['DETECTOR']
+        return str(band)
+
+    def get_expnum(self, primhdr):
+        hdr = self.read_image_header(ext=self.hdu)
+        return hdr['EXPIDN']
+
+    def get_camera(self, primhdr):
+        return 'spherex'
+
+    def get_fwhm(self, primhdr, imghdr):
+        fwhm_arcsec = imghdr['PSF_FWHM']
+        return fwhm_arcsec / self.get_pixscale(primhdr, imghdr)
+
+    def compute_filenames(self):
+        self.dqfn = self.imgfn
+        self.wtfn = self.imgfn
+        self.dq_hdu = 'FLAGS'
+        self.wt_hdu = 'VARIANCE'
+
+    def set_calib_filenames(self):
+        self.name = 'exp%idet%s' % (self.expnum, self.band)
+        self.psffn = None
+        self.merged_psffn = None
+        self.skyfn = None
+        self.merged_skyfn = None
+        self.old_merged_skyfns = []
+
+    def read_sky_model(self, slc=None, **kwargs):
+        from tractor import ConstantSky
+        sky = ConstantSky(0.)
+        return sky
+
+    def get_mjd(self, primhdr):
+        hdr = self.read_image_header(ext=self.hdu)
+        return hdr.get('MJD-OBS')
+
+    def read_psf_model(self, x0, y0, **kwargs):
+        return SphereXPsf(self.imgfn)
+
+    def galaxy_norm(self, tim, x=None, y=None):
+        # HACK...
+        return self.psf_norm(tim, x=x, y=y)
+
+    #def psf_norm(self, tim, x=None, y=None):
+    #    return 
+
+from legacypipe.survey import LegacySurveyData
+from tractor import RaDecPos, Flux, ExpGalaxy, Tractor, NanoMaggies, ProfileGalaxy
+from tractor.ellipses import EllipseE, EllipseESoft
+
+def renderOversampledGalaxy(tim, src):
+    print('Render oversampled galaxy trick')
+    pass
+
+
+def main():
     import pylab as plt
     from astrometry.util.plotutils import PlotSequence
     ps = PlotSequence('spherex')
 
     spsf = SphereXPsf('/tmp/level2_2025W17_4B_0043_1D1_spx_l2b-v27-2026-196.fits')
+
+    # (1763, 353) - galaxy
+
+    fn = 'level2_2025W17_4B_0043_1D1_spx_l2b-v27-2026-196.fits'
+
+    survey = LegacySurveyData('spherex-dir')
+    im = survey.get_image_object(None, camera='spherex', image_fn=fn)
+    tim = im.get_tractor_image(slc=(slice(340, 370), slice(1750, 1780)))
+
+    pos = RaDecPos(153.4407, 3.425)
+    # LS DR11 obj is a SER - https://www.legacysurvey.org/viewer/ls-dr11/cat?ralo=153.4397&rahi=153.4417&declo=3.4241&dechi=3.4261&objid=5424
+    # sersic = 4.315737
+    flux = NanoMaggies(**{'1': 100.})
+    shape_r, shape_e1, shape_e2 = 118.63313, -0.34862813, 0.02628868
+    shape = EllipseESoft.fromEllipseE(EllipseE(shape_r, shape_e1, shape_e2))
+    gal = ExpGalaxy(pos, flux, shape)
+
+    from legacypipe.spherex import OversampledPSF
+    
+    #print('Subclass', type(spsf), OversampledPSF, issubclass(type(spsf), OversampledPSF))
+    
+    tr = Tractor([tim], [gal])
+    tr.addRenderingTrick(OversampledPSF, ProfileGalaxy, renderOversampledGalaxy)
+    mod = tr.getModelImage(0)
+
+    plt.clf()
+    plt.imshow(mod, interpolation='nearest', origin='lower')
+    ps.savefig()
+    
+    import sys
+    sys.exit(0)
 
     for mm in [(0,0,40,40),
                (10,0,20,20),
@@ -189,8 +307,6 @@ if __name__ == '__main__':
 
 
 
-    import sys
-    sys.exit(0)
 
     im1 = spsf.getShiftedImage(20, 20, 0., 0.)
     #print('im1:', im1)
@@ -225,3 +341,5 @@ if __name__ == '__main__':
     ps.savefig()
 
     
+if __name__ == '__main__':
+    main()
