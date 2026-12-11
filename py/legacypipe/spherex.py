@@ -49,6 +49,7 @@ class SphereXPsf(BaseParams, ducks.ImageCalibration):
         c = self.copy()
         c.x0 += dx
         c.y0 += dy
+        return c
 
     def constantPsfAt(self, x, y):
         # kinda not spatially varying in that way
@@ -133,7 +134,7 @@ class SphereXPsf(BaseParams, ducks.ImageCalibration):
         #               max(cx-R, 0) : min(cx+R+1,W-1)]
 
         if modelMask is None:
-            return Patch(x0, y0, out)
+            return Patch(x0, y0, img)
 
         mh, mw = modelMask.shape
         mx0, my0 = modelMask.x0, modelMask.y0
