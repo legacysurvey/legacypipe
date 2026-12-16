@@ -6,6 +6,7 @@ from astrometry.util.file import trymakedirs
 from astrometry.util.fits import fits_table
 from tractor.splinesky import SplineSky
 from tractor import PixelizedPsfEx, PixelizedPSF
+from tractor.psfex import NormalizedPixelizedPsfEx
 from legacypipe.bits import DQ_BITS
 
 import logging

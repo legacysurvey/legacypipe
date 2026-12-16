@@ -1089,6 +1089,8 @@ class LegacySurveyData(object):
         from legacypipe.suprime import SuprimeImage
         from legacypipe.lsst import LsstImage, LsstCoaddImage
         from legacypipe.euclid import NispImage, VisImage
+        from legacypipe.spherex import SphereXImage
+
         from collections import OrderedDict
         from legacypipe.bits import MASKBITS, MASKBITS_DESCRIPTIONS
 
@@ -1152,6 +1154,7 @@ class LegacySurveyData(object):
             'comcam': LsstImage,
             'nisp': NispImage,
             'vis': VisImage,
+            'spherex': SphereXImage,
             }
 
         self.allbands = allbands
