@@ -1,6 +1,7 @@
 #! /bin/bash
 
-outdir=/data/dstn/niji-cosmos-2
+#outdir=/data/dstn/niji-cosmos-3
+outdir=/data/dstn/niji-cosmos-4
 
 export LEGACY_SURVEY_DIR=/data/dstn/niji-dir
 

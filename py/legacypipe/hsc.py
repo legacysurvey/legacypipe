@@ -188,10 +188,10 @@ class HscImage(LegacySurveyImage):
         #wcs.plver = phdr.get('PLVER', '').strip()
         return wcs
 
-    def read_sky_model(self, **kwargs):
-        from tractor import ConstantSky
-        sky = ConstantSky(0.)
-        return sky
+    # def read_sky_model(self, **kwargs):
+    #     from tractor import ConstantSky
+    #     sky = ConstantSky(0.)
+    #     return sky
 
     def read_psf_model(self, x0, y0,
                        gaussPsf=False, pixPsf=False, hybridPsf=False,
