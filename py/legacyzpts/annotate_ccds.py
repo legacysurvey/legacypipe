@@ -19,9 +19,9 @@ def annotate(ccds, survey, camera, mp=None, normalizePsf=True, carryOn=True):
     if camera in ['mosaic', 'decam']:
         from importlib import resources
         ref = resources.files('legacyzpts').joinpath('data', camera + '-tiles_obstatus.fits')
-        with resources.as_file(ref) as fn:
+        with resources.as_file(ref) as tilefile:
             print('Reading {}'.format(tilefile))
-            tiles = fits_table(tilefile)
+            tiles = fits_table(str(tilefile))
     else:
         tiles = None
 
