@@ -547,6 +547,25 @@ def add_psfzpt_cuts(T, camera, bad_expid, image2coadd='', **kw):
         #kw.update(phrms_cut=0.7)
         psf_zeropoint_cuts(T, pixscale, zpt_lo, zpt_hi, bad_expid, camera, radec_rms,
                            skybright, zpt_diff_avg, **kw)
+
+    elif camera == 'lsstcam':
+        zpA = 31.4 - 2.5*np.log10(30.)
+        zpB = 31.4 - 2.5*np.log10(38.)
+        dzp = 0.2
+
+        bands = ['g','r','i','z','y']
+        zpt_lo = dict([(k, zpA - dzp) for k in bands])
+        zpt_hi = dict([(k, zpA + dzp) for k in bands])
+        bands = ['u']
+        for b in bands:
+            zpt_lo.update({b: zpB - dzp})
+            zpt_hi.update({b: zpB + dzp})
+
+        radec_rms = 0.2
+        skybright = {}
+        zpt_diff_avg = 0.1
+        psf_zeropoint_cuts(T, pixscale, zpt_lo, zpt_hi, bad_expid, camera, radec_rms,
+                           skybright, zpt_diff_avg, **kw)
     else:
         assert(False)
 

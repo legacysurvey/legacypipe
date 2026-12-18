@@ -4,6 +4,53 @@ from legacypipe.hsc import HscImage
 from legacypipe.image import LegacySurveyImage
 import tractor
 
+class LsstPiffPsf(tractor.PixelizedPSF):
+    def __init__(self, q):
+        img = q[:,:,0]
+        super().__init__(img)
+        self.x0 = 0
+        self.y0 = 0
+        self.q = q
+        # assume q shape is (h, w, n_poly)
+        self.H, self.W, self.npoly = self.q.shape
+        assert(self.npoly in [6, 15])
+        self.order = {15: 4, 6: 2}[self.npoly]
+
+    def copy(self):
+        c = self.__class__(self.q)
+        c.x0 = self.x0
+        c.y0 = self.y0
+        return c
+
+    def getShifted(self, x0, y0):
+        c = self.copy()
+        c.shift(x0, y0)
+        return c
+
+    def shift(self, dx, dy):
+        self.x0 += dx
+        self.y0 += dy
+
+    def constantPsfAt(self, x, y):
+        return tractor.PixelizedPSF(self.getPsfModelImage(x, y))
+
+    def getPsfModelImage(self, px, py):
+        realx = self.x0 + px
+        realy = self.y0 + py
+        psf = np.zeros((self.H, self.W), np.float32)
+        k = 0
+        for i in range(self.order+1):
+            for j in range(self.order+1):
+                if i + j > self.order:
+                    continue
+                # Not _certain_ it's x then y.
+                psf += self.q[:,:,k] * realx**i * realy**j
+                k += 1
+        assert(k == self.npoly)
+        # Normalize
+        psf /= np.sum(psf)
+        return psf
+
 class LsstImage(HscImage):
     @classmethod
     def get_nominal_pixscale(cls):
@@ -51,8 +98,10 @@ class LsstImage(HscImage):
         imgdir = os.path.dirname(self.image_filename)
         basename = self.get_base_name()
         self.name = basename
-        self.sefn         = os.path.join(calibdir, 'se',           imgdir, basename + '-se.fits')
-        self.psffn        = os.path.join(calibdir, 'psfex-single', imgdir, basename + '-psfex.fits')
+        #self.sefn         = os.path.join(calibdir, 'se',           imgdir, basename + '-se.fits')
+        #self.psffn        = os.path.join(calibdir, 'psfex-single', imgdir, basename + '-psfex.fits')
+        self.sefn         = None
+        self.psffn        = None
         self.skyfn        = None
         self.merged_psffn = None
         self.merged_skyfn = None
@@ -66,8 +115,9 @@ class LsstImage(HscImage):
     #    return True
 
     def get_zeropoint(self, primhdr, hdr):
-        # Have to calibrate!
-        return None
+        return 31.4 - 2.5 * np.log10(self.exptime)
+        ## Have to calibrate!
+        #return None
 
     def get_ha_deg(self, primhdr):
         ## not sure what units this is in...
@@ -128,7 +178,38 @@ class LsstImage(HscImage):
     # Appears to be Piff version 1.5.0
     # but that doesn't build at NERSC, so just fall back to PsfEx.
     def read_psf_model(self, *args, **kwargs):
-        return LegacySurveyImage.read_psf_model(self, *args, **kwargs)
+        #return LegacySurveyImage.read_psf_model(self, *args, **kwargs)
+        F = self.read_image_fits()['PSF/PIFF/INTERP/SOLUTION']
+        tab = F.read()
+        #print('table:', tab)
+        q = tab['q']
+        #print('q:', q.shape)
+        q = q[0]
+        (sz,npoly) = q.shape
+        assert(sz == 625)
+        q = q.reshape((25, 25, npoly))
+        psf = LsstPiffPsf(q)
+        h,w = self.shape
+        psfimg = psf.getPsfModelImage(w/2, h/2)
+        psf.fwhm = fit_circular_gaussian(psfimg)
+        print('fit fwhm', psf.fwhm * 0.2, 'arcsec')
+        gauss = tractor.NCircularGaussianPSF([psf.fwhm / 2.35], [1.])
+        return tractor.HybridPixelizedPSF(psf, gauss=gauss)
+
+    def get_wcs(self, hdr=None):
+        wcs = super().get_wcs(hdr=hdr)
+        # Missing inverse SIP terms
+        wcs.ensure_inverse_polynomials()
+        print('Returning WCS:', wcs)
+        return wcs
+
+    def read_sky_model(self, **kwargs):
+        from tractor import ConstantSky
+        sky = ConstantSky(0.)
+        return sky
+
+    def get_cd_matrix(self, primhdr, hdr):
+        return hdr['PC1_1'], hdr['PC1_2'], hdr['PC2_1'], hdr['PC2_2']
 
 # DP2 deepCoadd images
 class LsstCoaddImage(LsstImage):
