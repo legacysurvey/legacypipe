@@ -211,6 +211,62 @@ class LsstImage(HscImage):
     def get_cd_matrix(self, primhdr, hdr):
         return hdr['PC1_1'], hdr['PC1_2'], hdr['PC2_1'], hdr['PC2_2']
 
+    def remap_dq(self, dq, header, slc):
+        from legacypipe.bits import DQ_BITS
+        new_dq = np.zeros(dq.shape, np.int16)
+        print('Remapping LSST bitmasks')
+        masks = {}
+        for i in range(32):
+            key = 'MSKN%04i' % i
+            if not key in header:
+                break
+            bitval = 'MSKM%04i' % i
+            if not bitval in header:
+                break
+            masks[header[key]] = int(header[bitval])
+        print('Masks:', masks)
+        def val(name):
+            return masks.get(name, 0)
+
+        bad_bits = (val('BAD') |
+                    val('SUSPECT') |
+                    val('NO_DATA') |
+                    val('VIGNETTED') |
+                    val('PARTLY_VIGNETTED') |
+                    val('CROSSTALK') |
+                    val('ITL_DIP') |
+                    # This seems to be pretty aggressive (masks out the whole star core),
+                    # yet also doesn't seem to have the correct rotation.
+                    #val('SPIKE') |
+                    val('UNMASKED_NAN'))
+        sat_bits = val('SATURATED')
+        inp_bits = val('INTERPOLATED')
+        cr_bits  = val('COSMIC_RAY')
+
+        # MSKN0006= 'SUSPECT '           / Name for mask plane 6.
+        # MSKD0006= 'Pixel was close to the saturation level. '
+        # MSKN0007= 'NO_DATA '           / Name for mask plane 7.
+        # MSKD0007= 'No data was available for this pixel.'
+        # MSKN0008= 'VIGNETTED'          / Name for mask plane 8.
+        # MSKD0008= 'Pixel was vignetted by the optics.'
+        # MSKN0009= 'PARTLY_VIGNETTED'   / Name for mask plane 9.
+        # MSKD0009= 'Pixel was partly vignetted by the optics.'
+        # MSKN0010= 'CROSSTALK'          / Name for mask plane 10.
+        # MSKN0011= 'ITL_DIP '           / Name for mask plane 11.
+        # MSKD0011= 'Pixel was affected by a dark vertical trail from a bright source, &'
+        # CONTINUE  'on an ITL CCD.'
+        # MSKN0013= 'SPIKE   '           / Name for mask plane 13.
+        # MSKD0013= 'Pixel is in the neighborhood of a diffraction spike from a bright &'
+        # CONTINUE  'star.'
+        # MSKN0014= 'UNMASKED_NAN'       / Name for mask plane 14.
+        # MSKD0014= 'Pixel was found to be NaN unexpectedly.'
+
+        new_dq |= (DQ_BITS['badpix']  * ((dq & bad_bits) != 0))
+        new_dq |= (DQ_BITS['satur']   * ((dq & sat_bits) != 0))
+        new_dq |= (DQ_BITS['interp']  * ((dq & inp_bits) != 0))
+        new_dq |= (DQ_BITS['cr']      * ((dq &  cr_bits) != 0))
+        return new_dq
+
 # DP2 deepCoadd images
 class LsstCoaddImage(LsstImage):
     def __init__(self, *args, **kwargs):
